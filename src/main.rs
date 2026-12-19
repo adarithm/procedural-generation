@@ -4,11 +4,22 @@ mod ui;
 
 use bevy::prelude::*;
 
+#[derive(States, Debug, Clone, PartialEq, Eq, Hash, Default)]
+pub(crate) enum GameState {
+    #[default]
+    Menu,
+    Playing,
+}
+
 fn main() {
     App::new()
         .add_plugins(DefaultPlugins)
-        .add_systems(Startup, (spawn_camera, ui::setup_ui))
-        .add_systems(Update, player::move_player)
+        .init_state::<GameState>()
+        .add_systems(Startup, spawn_camera)
+        .add_systems(OnEnter(GameState::Menu), ui::setup_ui)
+        .add_systems(OnEnter(GameState::Playing), (grid::spawn_grid, player::spawn_player))
+        .add_systems(Update, ui::update_button_appearance.run_if(in_state(GameState::Menu)))
+        .add_systems(Update, player::move_player.run_if(in_state(GameState::Playing)))
         .run();
 }
 

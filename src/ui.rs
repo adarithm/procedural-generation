@@ -1,7 +1,11 @@
 use bevy::{
+    picking::hover::Hovered,
     prelude::*,
-    ui_widgets::*,
+    ui::Pressed,
+    ui_widgets::{observe, Activate, Button},
 };
+
+use crate::GameState;
 
 const NORMAL_BUTTON: Color = Color::srgb(0.15, 0.15, 0.15);
 const HOVERED_BUTTON: Color = Color::srgb(0.25, 0.25, 0.25);
@@ -9,6 +13,7 @@ const PRESSED_BUTTON: Color = Color::srgb(0.35, 0.75, 0.35);
 
 pub(crate) fn setup_ui(mut commands: Commands, assets: Res<AssetServer>) {
     commands.spawn((
+        DespawnOnExit(GameState::Menu),
         Node {
             width: percent(100),
             height: percent(100),
@@ -18,8 +23,8 @@ pub(crate) fn setup_ui(mut commands: Commands, assets: Res<AssetServer>) {
         },
         children![(
             button(&assets),
-            observe(|_activate: On<Activate>| {
-                info!("Button clicked!");
+            observe(|_activate: On<Activate>, mut next_state: ResMut<NextState<GameState>>| {
+                next_state.set(GameState::Playing);
             }),
         )],
     ));
@@ -28,6 +33,7 @@ pub(crate) fn setup_ui(mut commands: Commands, assets: Res<AssetServer>) {
 fn button(asset_server: &AssetServer) -> impl Bundle {
     (
         Button,
+        Hovered::default(),
         Node {
             width: px(150),
             height: px(65),
@@ -38,7 +44,7 @@ fn button(asset_server: &AssetServer) -> impl Bundle {
             ..default()
         },
         BorderColor::all(Color::BLACK),
-        BackgroundColor(Color::srgb(0.5, 0.5, 0.5)),
+        BackgroundColor(NORMAL_BUTTON),
         children![(
             Text::new("Start"),
             TextFont {
@@ -52,3 +58,21 @@ fn button(asset_server: &AssetServer) -> impl Bundle {
     )
 }
 
+pub(crate) fn update_button_appearance(
+    mut buttons: Query<
+        (
+            &Hovered,
+            Has<Pressed>,
+            &mut BackgroundColor,
+        ),
+        With<Button>,
+    >,
+) {
+    for (hovered, pressed, mut color) in &mut buttons {
+        match (hovered.get(), pressed) {
+            (_, true) => *color = PRESSED_BUTTON.into(),
+            (true, false) => *color = HOVERED_BUTTON.into(),
+            (false, false) => *color = NORMAL_BUTTON.into(),
+        }
+    }
+}

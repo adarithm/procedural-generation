@@ -2,7 +2,7 @@ use bevy::{
     picking::hover::Hovered,
     prelude::*,
     ui::Pressed,
-    ui_widgets::{observe, Activate, Button},
+    ui_widgets::{Activate, Button, observe},
 };
 
 use crate::GameState;
@@ -23,9 +23,11 @@ pub(crate) fn setup_ui(mut commands: Commands, assets: Res<AssetServer>) {
         },
         children![(
             button(&assets),
-            observe(|_activate: On<Activate>, mut next_state: ResMut<NextState<GameState>>| {
-                next_state.set(GameState::Playing);
-            }),
+            observe(
+                |_activate: On<Activate>, mut next_state: ResMut<NextState<GameState>>| {
+                    next_state.set(GameState::Playing);
+                }
+            ),
         )],
     ));
 }
@@ -59,14 +61,7 @@ fn button(asset_server: &AssetServer) -> impl Bundle {
 }
 
 pub(crate) fn update_button_appearance(
-    mut buttons: Query<
-        (
-            &Hovered,
-            Has<Pressed>,
-            &mut BackgroundColor,
-        ),
-        With<Button>,
-    >,
+    mut buttons: Query<(&Hovered, Has<Pressed>, &mut BackgroundColor), With<Button>>,
 ) {
     for (hovered, pressed, mut color) in &mut buttons {
         match (hovered.get(), pressed) {
